@@ -14,7 +14,7 @@ jobs:
       - run: pip install -r model/requirements.txt -r api/requirements-dev.txt -r functions/requirements.txt
       - run: python model/train.py
       - run: ruff check model api functions
-      - run: pytest api/tests
+      - run: PYTHONPATH=. pytest api/tests
       - run: docker build -f api/Dockerfile -t sentiment-api:${{ github.sha }} .
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
