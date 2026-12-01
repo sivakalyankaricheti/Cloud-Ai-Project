@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+local.settings.json
+*.log
+api/model/
+docs/report_render/
+docs/.build/
+.build/
+
+# Generated local validation and report-render previews
+.validation/
+.ruff_cache/
+docs/report_render*/

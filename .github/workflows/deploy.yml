@@ -1,0 +1,34 @@
+name: deploy
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Update API image
+        run: az containerapp update --name "${{ vars.CONTAINER_APP_NAME }}" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --image "ghcr.io/${{ github.repository }}/api:${{ github.event.workflow_run.head_sha || github.sha }}"
+      - name: Deploy Functions
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.FUNCTION_APP_NAME }}
+          package: functions
+      - name: Verify deployed model version
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          EXPECTED_MODEL_VERSION: 1.0.0
+        run: |
+          test -n "$API_BASE_URL"
+          curl --fail --retry 8 --retry-delay 10 "$API_BASE_URL/version" -o version.json
+          python -c "import json, os; data=json.load(open('version.json', encoding='utf-8')); assert data['model_version'] == os.environ['EXPECTED_MODEL_VERSION'], data"

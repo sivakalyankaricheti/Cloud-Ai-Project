@@ -1,0 +1,37 @@
+Five-minute project walkthrough narration
+
+00:00–00:25 | Project overview
+This project automates sentiment classification for customer reviews. A review arrives as a JSON file in cloud storage, passes validation and queue processing, receives a machine learning prediction, and appears in a dashboard. I’ll explain the work in order: requirements, dataset, model, API, upload processing, reliability, monitoring, security, costs, and the final steps that need the team accounts.
+
+00:25–00:50 | Project scope
+The guide specifies a lightweight model, open data under fifty megabytes, at least two evaluation measures, and a simple baseline. The repository now includes those parts, plus the API, Docker image recipe, Azure Functions, dashboard, CI and OIDC deployment templates, detailed report, presentation, and this walkthrough. Live Azure deployment and account evidence still need the team's subscription and GitHub repository.
+
+00:50–01:15 | Architecture
+The user uploads one JSON review to the input Blob container. Event Grid notices the new blob and invokes the dispatcher Function. After validation, the dispatcher puts a small message on a Storage Queue. A worker Function reads it and calls the FastAPI model in Container Apps. The worker stores a result in Blob Storage and Cosmos DB. A recent-results Function supplies the dashboard.
+
+01:15–01:40 | Dataset
+We use UCI's Sentiment Labelled Sentences dataset. It contains three thousand short sentences, one thousand each from Amazon, IMDb, and Yelp, with positive or negative labels. The included CSV is about two hundred twenty nine kilobytes, much smaller than the fifty megabyte limit. UCI lists the source under Creative Commons Attribution 4.0, and the project includes its citation.
+
+01:40–02:05 | Preprocessing and model
+The preparation step maps the original zero and one scores into negative and positive labels. We use a stratified eighty twenty split with a fixed seed, leaving six hundred test examples. The model pipeline converts text into TF-IDF unigram and bigram features, then uses Logistic Regression. A most-frequent-class DummyClassifier gives us a simple baseline.
+
+02:05–02:30 | Evaluation
+On the committed test split, the model's accuracy is about eighty two percent, positive F one is about eighty two percent, and ROC A U C is about eighty nine percent. The baseline has fifty percent accuracy and zero positive F one on this balanced test set. These are real results from the included run. The dataset contains clearly polarized examples, so we should not assume the same performance on live customer reviews.
+
+02:30–02:55 | Prediction API
+FastAPI exposes health, version, prediction, and metrics endpoints. A prediction request contains one review string and receives Positive or Negative, confidence, positive probability, model version, and measured latency. The input schema rejects blank, oversized, or extra fields. Docker uses a small Python base, a separate dependency build stage, a non-root runtime user, and a health check.
+
+02:55–03:20 | Upload validation
+The dispatcher accepts JSON files up to two megabytes. It checks UTF-8, valid JSON, an exact review field, non-empty text, and a ten-thousand-character limit. Unsupported file types and invalid documents go to the rejected container with a reason record. Valid messages contain only the blob name, ETag, size, and event time; review contents are not placed on the queue.
+
+03:20–03:45 | Worker and persistence
+The worker reloads the review from Blob Storage and calls the prediction API. It creates a stable result identity from the file name and ETag, so repeated delivery of the same version updates the same record. Prediction metadata is written as JSON to output storage and upserted into Cosmos. Five failed queue attempts send a message to the poison queue for operator review.
+
+03:45–04:10 | Dashboard and observability
+The static website refreshes recent results every thirty seconds and shows review excerpts, sentiment, confidence, model version, and class counts. The API records inference count and latency. Application Insights receives telemetry, and example Kusto queries examine volume, slow files, and response codes. The team must run those queries, verify the live table fields, and capture a real alert firing.
+
+04:10–04:35 | CI, identity, and costs
+Continuous integration retrains the model, runs lint and API checks, and builds the container. A successful main branch build publishes the image. GitHub OIDC is designed to deploy using a scoped managed identity without storing an Azure password. The budget is twenty five dollars; the zero-to-three-dollar figure is only an estimate. Set budget alerts, cap telemetry, and check actual Cost Management data.
+
+04:35–05:00 | Completion steps
+The team should choose a region allowed by its student subscription, deploy and test valid and invalid files, verify retries, the poison queue, Cosmos, and dashboard, then capture monitoring and deployment evidence. Add real contributor hours and actual costs. Finally record the live demonstration within five minutes. The code, model analysis, report, and walkthrough are prepared; account-specific proof remains to be collected.
