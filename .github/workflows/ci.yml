@@ -34,10 +34,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Normalize image name
+        id: image-name
+        run: |
+          IMAGE_REPO=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${IMAGE_REPO}/api" >> "$GITHUB_OUTPUT"
       - name: Publish image to GHCR
         uses: docker/build-push-action@v6
         with:
           context: .
           file: api/Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}/api:${{ github.sha }},ghcr.io/${{ github.repository }}/api:1.0.0
+          tags: ${{ steps.image-name.outputs.image }}:${{ github.sha }},${{ steps.image-name.outputs.image }}:1.0.0
