@@ -29,6 +29,15 @@ jobs:
         with:
           app-name: ${{ vars.FUNCTION_APP_NAME }}
           package: functions
+      - name: Publish static prediction dashboard
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          set +x
+          storage_key="$(az storage account keys list --resource-group "$AZURE_RESOURCE_GROUP" --account-name cloudaireviews2026 --query '[0].value' -o tsv)"
+          test -n "$storage_key"
+          echo "::add-mask::$storage_key"
+          az storage blob upload-batch --account-name cloudaireviews2026 --account-key "$storage_key" --destination '$web' --source web --overwrite --only-show-errors
       - name: Verify deployed model version
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
